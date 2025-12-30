@@ -1,0 +1,205 @@
+# radfu(1) Manual Page
+
+> This page is auto-generated from the radfu.1 man page.
+> After installation, also available via: `man radfu`
+
+---
+
+```
+RADFU(1)                         User Commands                        RADFU(1)
+
+NAME
+       radfu - Renesas RA Device Firmware Update tool
+
+SYNOPSIS
+       radfu <command> [options] [file]
+
+DESCRIPTION
+       radfu  is  a  flash programming tool for Renesas RA microcontroller se-
+       ries.  It communicates with the  built-in  ROM  bootloader  to  perform
+       firmware update operations via USB or UART/SCI interfaces.
+
+       The  tool implements the Renesas RA Standard Boot Firmware protocol and
+       supports the following MCU series:
+
+
+       RA4 Series (Cortex-M4/M23)
+              Tested and fully supported. Uses boot code 0xC3.
+
+
+       RA2 Series (Cortex-M23)
+              Should work, uses boot code 0xC3.
+
+
+       RA6 Series (Cortex-M33)
+              Should work, uses boot code 0xC6.
+
+   Commands:
+       info   Show device and memory information
+
+       read   <file>         Read flash memory to file
+
+       write <file>
+              Write file to flash memory
+
+       erase  Erase flash sectors
+
+OPTIONS
+       -p, --port <dev>
+              Serial port (auto-detect if omitted)
+
+       -a, --address <hex>
+              Start address (default: 0x0)
+
+       -s, --size <hex>
+              Size in bytes
+
+       -b, --baudrate <n>
+              Set UART baud rate (default: 9600)
+
+       -i, --id <hex>
+              ID code for authentication (32 hex chars)
+
+       -e, --erase-all
+              Erase all areas using ALeRASE magic ID
+
+       -v, --verify
+              Verify after write
+
+       -h, --help
+              Show this help message
+
+       -V, --version
+              Show version
+
+ENTERING DFU MODE
+       To program an RA microcontroller, you  must  first  enter  DFU  (Device
+       Firmware Update) mode by activating the ROM bootloader.
+
+
+   Hardware Configuration
+       The MD pin controls the boot mode. When MD is LOW at reset, the MCU en-
+       ters the ROM bootloader instead of running user code.
+
+
+   EK-RA4M2 Development Board
+       On  the  EK-RA4M2  evaluation  board,  jumper  J16  controls the MD pin
+       (P201):
+
+
+       J16 Open (default)
+              Single-Chip Mode - Normal operation, runs user application.
+
+
+       J16 Installed
+              SCI/USB Boot Mode - ROM bootloader active,  ready  for  program-
+              ming.
+
+
+   Entering DFU Mode on EK-RA4M2
+       1.  Install jumper on J16 (shorts P201/MD to GND)
+
+       2.  Connect USB cable to Device USB port (J11) - not the Debug USB
+
+       3.  Press RESET button
+
+       4.  MCU enters ROM bootloader and appears as USB device
+
+
+   Returning to Normal Mode
+       1.  Remove jumper from J16
+
+       2.  Press RESET button
+
+       3.  MCU runs your application
+
+COMMANDS
+       info   Query  and  display  device information including MCU signature,
+              firmware version, and memory area layout. This command does  not
+              modify the device.
+
+
+       read <file>
+              Read  flash  memory contents to a binary file. Use -a to specify
+              the start address and -s for the size to read. If size is  omit-
+              ted, reads the entire flash area.
+
+
+       write <file>
+              Write a binary file to flash memory. The flash area is automati-
+              cally  erased  before  writing.  Use -a to specify the start ad-
+              dress. Use -v to verify the written data matches the file.
+
+
+       erase  Erase flash memory sectors. Use -a and -s to specify the address
+              range. Use -e (--erase-all) to perform a total area erasure.
+
+ID AUTHENTICATION
+       Some RA devices have ID code protection enabled.  To  access  protected
+       devices,  you must provide the correct 16-byte ID code using the -i op-
+       tion.
+
+       The ID code must be specified as 32 hexadecimal  characters  (with  op-
+       tional 0x prefix):
+
+           radfu info -i 0102030405060708090A0B0C0D0E0F10
+
+
+   ALeRASE Magic ID
+       The special ID code "ALeRASE" (followed by 0xFF padding) triggers a to-
+       tal  area erasure on devices that support it. Use -e (--erase-all) as a
+       shortcut:
+
+           radfu erase -e
+
+BAUD RATE
+       When using UART/SCI (not USB), the baud rate can be configured with -b.
+       Supported rates depend on the MCU's SCI clock:
+
+
+       RA4 Series (24 MHz SCI)
+              9600, 115200, 230400, 460800, 921600, 1000000, 1500000
+
+
+       RA6 Series (60 MHz SCI)
+              9600 to 4000000 (including 2000000, 3000000, 3500000)
+
+              USB communication is not affected by baud rate settings.
+
+WARNINGS
+       USE AT YOUR OWN RISK
+
+       This software is provided "as is" without warranty of any kind. The au-
+       thors and contributors are not responsible for any damage to your hard-
+       ware, bricked devices, or data loss resulting  from  the  use  of  this
+       tool.
+
+
+       o   Always  verify you have a backup of important firmware before eras-
+           ing
+
+       o   Double-check addresses and sizes before write or erase operations
+
+       o   Ensure stable power supply during flash operations
+
+       o   This tool is not officially supported by Renesas
+
+EXAMPLES
+              radfu info radfu read -a 0x0 -s 0x10000 firmware.bin radfu write
+              -b 1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s 0x10000
+
+COPYRIGHT
+       Copyright (C) Vincent Jardin <vjardin@free.fr>  Free  Mobile  2025  Li-
+       cense: AGPL-3.0-or-later
+
+SEE ALSO
+       Project homepage
+              https://github.com/vjardin/radfu
+
+
+       Renesas documentation
+              R01AN5372 - Renesas RA Family System Specifications for Standard
+              Boot Firmware
+
+radfu version 0.0.1              December 2025                        RADFU(1)
+```
