@@ -37,12 +37,15 @@ DESCRIPTION
    Commands:
        info   Show device and memory information
 
-       read   <file>         Read flash memory to file
+       read <file>
+              Read flash memory to file
 
        write <file>
               Write file to flash memory
 
        erase  Erase flash sectors
+
+       osis   Show OSIS (ID code protection) status
 
 OPTIONS
        -p, --port <dev>
@@ -186,10 +189,11 @@ WARNINGS
 
 EXAMPLES
               radfu info radfu read -a 0x0 -s 0x10000 firmware.bin radfu write
-              -b 1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s 0x10000
+              -b 1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s  0x10000
+              radfu osis
 
 COPYRIGHT
-       Copyright (C) Vincent Jardin <vjardin@free.fr>  Free  Mobile  2025  Li-
+       Copyright  (C)  Vincent  Jardin  <vjardin@free.fr> Free Mobile 2025 Li-
        cense: AGPL-3.0-or-later
 
 SEE ALSO
@@ -201,5 +205,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 0.0.1              December 2025                        RADFU(1)
+radfu version 95214d8            December 2025                        RADFU(1)
 ```
