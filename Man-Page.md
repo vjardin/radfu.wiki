@@ -205,5 +205,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 95214d8            December 2025                        RADFU(1)
+radfu version cf3d773            December 2025                        RADFU(1)
 ```

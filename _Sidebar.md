@@ -2,6 +2,8 @@
 
 - [[Home]]
 - [[Man Page]]
+- [[Contributing]]
+- [[Legal]]
 
 ## Links
 
