@@ -69,6 +69,9 @@ OPTIONS
        -v, --verify
               Verify after write
 
+       -U, --usb-reset
+              USB reset before connecting (Linux only)
+
        -h, --help
               Show this help message
 
@@ -205,5 +208,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version cf3d773            December 2025                        RADFU(1)
+radfu version 725f3b3            December 2025                        RADFU(1)
 ```
