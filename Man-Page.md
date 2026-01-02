@@ -45,7 +45,40 @@ DESCRIPTION
 
        erase  Erase flash sectors
 
+       crc    Calculate CRC-32 of flash region
+
+       dlm    Show Device Lifecycle Management state
+
+       dlm-transit <state>
+              Transition DLM state (ssd/nsecsd/dpl/lck_dbg/lck_boot)
+
+       boundary
+              Show secure/non-secure boundary settings
+
+       boundary-set
+              Set           TrustZone           boundaries           (requires
+              --cfs1/--cfs2/--dfs/--srs1/--srs2)
+
+       param  Show device parameter (initialization command)
+
+       param-set <enable|disable>
+              Enable/disable initialization command
+
+       init   Initialize device (factory reset to SSD state)
+
        osis   Show OSIS (ID code protection) status
+
+       key-set <idx> <file>
+              Inject wrapped key from file at index
+
+       key-verify <idx>
+              Verify key at index
+
+       ukey-set <idx> <file>
+              Inject user wrapped key from file at index
+
+       ukey-verify <idx>
+              Verify user key at index
 
 OPTIONS
        -p, --port <dev>
@@ -69,8 +102,23 @@ OPTIONS
        -v, --verify
               Verify after write
 
-       -U, --usb-reset
-              USB reset before connecting (Linux only)
+       -u, --uart
+              Use plain UART mode (P109/P110 pins)
+
+       --cfs1 <KB>
+              Code flash secure region size without NSC
+
+       --cfs2 <KB>
+              Code flash secure region size (total)
+
+       --dfs <KB>
+              Data flash secure region size
+
+       --srs1 <KB>
+              SRAM secure region size without NSC
+
+       --srs2 <KB>
+              SRAM secure region size (total)
 
        -h, --help
               Show this help message
@@ -79,7 +127,7 @@ OPTIONS
               Show version
 
 ENTERING DFU MODE
-       To program an RA microcontroller, you  must  first  enter  DFU  (Device
+       To  program  an  RA  microcontroller,  you must first enter DFU (Device
        Firmware Update) mode by activating the ROM bootloader.
 
 
@@ -89,7 +137,7 @@ ENTERING DFU MODE
 
 
    EK-RA4M2 Development Board
-       On  the  EK-RA4M2  evaluation  board,  jumper  J16  controls the MD pin
+       On the EK-RA4M2 evaluation  board,  jumper  J16  controls  the  MD  pin
        (P201):
 
 
@@ -98,7 +146,7 @@ ENTERING DFU MODE
 
 
        J16 Installed
-              SCI/USB Boot Mode - ROM bootloader active,  ready  for  program-
+              SCI/USB  Boot  Mode  - ROM bootloader active, ready for program-
               ming.
 
 
@@ -120,20 +168,20 @@ ENTERING DFU MODE
        3.  MCU runs your application
 
 COMMANDS
-       info   Query  and  display  device information including MCU signature,
-              firmware version, and memory area layout. This command does  not
+       info   Query and display device information  including  MCU  signature,
+              firmware  version, and memory area layout. This command does not
               modify the device.
 
 
        read <file>
-              Read  flash  memory contents to a binary file. Use -a to specify
-              the start address and -s for the size to read. If size is  omit-
+              Read flash memory contents to a binary file. Use -a  to  specify
+              the  start address and -s for the size to read. If size is omit-
               ted, reads the entire flash area.
 
 
        write <file>
               Write a binary file to flash memory. The flash area is automati-
-              cally  erased  before  writing.  Use -a to specify the start ad-
+              cally erased before writing. Use -a to  specify  the  start  ad-
               dress. Use -v to verify the written data matches the file.
 
 
@@ -141,11 +189,11 @@ COMMANDS
               range. Use -e (--erase-all) to perform a total area erasure.
 
 ID AUTHENTICATION
-       Some RA devices have ID code protection enabled.  To  access  protected
-       devices,  you must provide the correct 16-byte ID code using the -i op-
+       Some  RA  devices  have ID code protection enabled. To access protected
+       devices, you must provide the correct 16-byte ID code using the -i  op-
        tion.
 
-       The ID code must be specified as 32 hexadecimal  characters  (with  op-
+       The  ID  code  must be specified as 32 hexadecimal characters (with op-
        tional 0x prefix):
 
            radfu info -i 0102030405060708090A0B0C0D0E0F10
@@ -153,7 +201,7 @@ ID AUTHENTICATION
 
    ALeRASE Magic ID
        The special ID code "ALeRASE" (followed by 0xFF padding) triggers a to-
-       tal  area erasure on devices that support it. Use -e (--erase-all) as a
+       tal area erasure on devices that support it. Use -e (--erase-all) as  a
        shortcut:
 
            radfu erase -e
@@ -177,11 +225,11 @@ WARNINGS
 
        This software is provided "as is" without warranty of any kind. The au-
        thors and contributors are not responsible for any damage to your hard-
-       ware, bricked devices, or data loss resulting  from  the  use  of  this
+       ware,  bricked  devices,  or  data  loss resulting from the use of this
        tool.
 
 
-       o   Always  verify you have a backup of important firmware before eras-
+       o   Always verify you have a backup of important firmware before  eras-
            ing
 
        o   Double-check addresses and sizes before write or erase operations
@@ -192,8 +240,10 @@ WARNINGS
 
 EXAMPLES
               radfu info radfu read -a 0x0 -s 0x10000 firmware.bin radfu write
-              -b 1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s  0x10000
-              radfu osis
+              -b  1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s 0x10000
+              radfu crc -a 0x0 -s 0x10000 radfu osis radfu boundary-set --cfs1
+              0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0 radfu  -u  -p  /dev/ttyUSB0
+              info    # UART via USB-UART adapter
 
 COPYRIGHT
        Copyright  (C)  Vincent  Jardin  <vjardin@free.fr> Free Mobile 2025 Li-
@@ -208,5 +258,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 3195937            December 2025                        RADFU(1)
+radfu version bb8e99a            January 2026                         RADFU(1)
 ```
