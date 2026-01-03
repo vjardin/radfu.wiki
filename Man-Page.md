@@ -126,6 +126,8 @@ OPTIONS
        -V, --version
               Show version
 
+       See 'man radfu' for examples and detailed documentation.
+
 ENTERING DFU MODE
        To  program  an  RA  microcontroller,  you must first enter DFU (Device
        Firmware Update) mode by activating the ROM bootloader.
@@ -220,16 +222,109 @@ BAUD RATE
 
               USB communication is not affected by baud rate settings.
 
+USB VS UART
+       RA  microcontrollers  support  two communication interfaces for the ROM
+       bootloader:
+
+
+   USB Mode (Default)
+       Connect directly to the MCU's USB peripheral (e.g., J11  on  EK-RA4M2).
+       The device appears as a Renesas USB device (VID 045B:PID 0261).
+
+
+       o   Fastest option (~3 seconds for full test suite on RA4M2)
+
+       o   Auto-detected by radfu (no -p option needed)
+
+       o   Baud rate settings are ignored (USB handles flow control)
+
+       o   Requires MCU with USB peripheral
+
+
+   UART Mode (-u option)
+       Connect  via  external  USB-UART adapter (FTDI, CH340, CP2102, etc.) to
+       the MCU's SCI pins (P109/P110 on RA4M2).
+
+
+       o   Requires -u flag and explicit port: radfu -u -p /dev/ttyUSB0 info
+
+       o   Slower than USB (~10 seconds for test suite at 1.5 Mbps)
+
+       o   Use -b to set baud rate (auto-detects adapter max rate)
+
+       o   Works with any RA MCU (no USB peripheral required)
+
+       o   Useful for custom boards without USB connector
+
+
+   When to Use Each Mode
+       l l.  Use USB when:  Use UART when:  _  MCU  has  USB  peripheral   MCU
+       lacks  USB  peripheral  Dev board has USB connector   Custom board with
+       SCI only Maximum speed needed     USB not available
+
+DLM STATES
+       Device Lifecycle Management (DLM) controls the security  state  of  the
+       MCU.   Use  radfu  dlm to query and radfu dlm-transit <state> to change
+       states.
+
+
+   DLM States and Transit Values
+       ssd - Secure Software Development
+              Factory default state. Full access to all features. ID authenti-
+              cation disabled. Firmware can be freely read/written.
+
+
+       nsecsd - Non-Secure Software Development
+              TrustZone development state. Secure and non-secure regions  con-
+              figured.  Debug access available.
+
+
+       dpl - Deployed
+              Production state. Debug access restricted. ID authentication may
+              be required. Intended for deployed products.
+
+
+       lck_dbg - Locked Debug
+              Debug interface permanently disabled. Cannot be reversed.  WARN-
+              ING: This is irreversible.
+
+
+       lck_boot - Locked Boot
+              Boot  interface  permanently  disabled.  Device cannot be repro-
+              grammed via bootloader. WARNING: This is irreversible and bricks
+              the device for bootloader access.
+
+
+   State Transitions
+           ssd --> nsecsd --> dpl --> lck_dbg --> lck_boot
+            |                  |
+            +---> dpl ---------+
+
+       State transitions are one-way. Once a device moves to a more restricted
+       state, it cannot return to a less restricted state.  The  init  command
+       can  reset  a device to SSD state only if the device supports it and is
+       not in a locked state.
+
+
+   Examples
+       radfu dlm                      # Show current DLM state
+       radfu dlm-transit ssd          # Transition to SSD (from CM only)
+       radfu dlm-transit nsecsd       # Transition to NSECSD
+       radfu dlm-transit dpl          # Transition to Deployed
+       radfu dlm-transit lck_dbg      # Lock debug (IRREVERSIBLE)
+       radfu dlm-transit lck_boot     # Lock boot interface (IRREVERSIBLE)
+       radfu init                     # Factory reset to SSD (if supported)
+
 WARNINGS
        USE AT YOUR OWN RISK
 
        This software is provided "as is" without warranty of any kind. The au-
        thors and contributors are not responsible for any damage to your hard-
-       ware,  bricked  devices,  or  data  loss resulting from the use of this
+       ware, bricked devices, or data loss resulting  from  the  use  of  this
        tool.
 
 
-       o   Always verify you have a backup of important firmware before  eras-
+       o   Always  verify you have a backup of important firmware before eras-
            ing
 
        o   Double-check addresses and sizes before write or erase operations
@@ -239,14 +334,17 @@ WARNINGS
        o   This tool is not officially supported by Renesas
 
 EXAMPLES
-              radfu info radfu read -a 0x0 -s 0x10000 firmware.bin radfu write
-              -b  1000000 -a 0x0 -v firmware.bin radfu erase -a 0x0 -s 0x10000
-              radfu crc -a 0x0 -s 0x10000 radfu osis radfu boundary-set --cfs1
-              0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0 radfu  -u  -p  /dev/ttyUSB0
-              info    # UART via USB-UART adapter
+       radfu info
+       radfu read -a 0x0 -s 0x10000 firmware.bin
+       radfu write -b 1000000 -a 0x0 -v firmware.bin
+       radfu erase -a 0x0 -s 0x10000
+       radfu crc -a 0x0 -s 0x10000
+       radfu osis
+       radfu boundary-set --cfs1 0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0
+       radfu -u -p /dev/ttyUSB0 info    # UART via USB-UART adapter
 
 COPYRIGHT
-       Copyright  (C)  Vincent  Jardin  <vjardin@free.fr> Free Mobile 2025 Li-
+       Copyright (C) Vincent Jardin <vjardin@free.fr>  Free  Mobile  2025  Li-
        cense: AGPL-3.0-or-later
 
 SEE ALSO
@@ -258,5 +356,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 19e39b0            January 2026                         RADFU(1)
+radfu version 719124c            January 2026                         RADFU(1)
 ```
