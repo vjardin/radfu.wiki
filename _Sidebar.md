@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Man Page]]
+- [[Hardware]]
 - [[Contributing]]
 - [[Legal]]
 
