@@ -52,6 +52,11 @@ DESCRIPTION
        dlm-transit <state>
               Transition DLM state (ssd/nsecsd/dpl/lck_dbg/lck_boot)
 
+       dlm-auth <state> <key>
+              Authenticated DLM transition (ssd/nsecsd/rma_req)
+
+              Key format: file:<path> or hex:<32_hex_chars>
+
        boundary
               Show secure/non-secure boundary settings
 
@@ -68,11 +73,11 @@ DESCRIPTION
 
        osis   Show OSIS (ID code protection) status
 
-       key-set <idx> <file>
-              Inject wrapped key from file at index
+       key-set <type> <file>
+              Inject wrapped DLM key (secdbg|nonsecdbg|rma)
 
-       key-verify <idx>
-              Verify key at index
+       key-verify <type>
+              Verify DLM key (secdbg|nonsecdbg|rma)
 
        ukey-set <idx> <file>
               Inject user wrapped key from file at index
@@ -306,14 +311,39 @@ DLM STATES
        not in a locked state.
 
 
-   Examples
+   DLM State Transition Examples
+       Forward transition (locking):
+           $ radfu dlm-transit dpl
+           DLM state transition: SSD (0x02) -> DPL (0x04)
+           DLM transit complete: SSD -> DPL
+
+       Authenticated regression (unlocking without erase):
+           $ radfu dlm-auth nsecsd hex:000102030405060708090A0B0C0D0E0F
+           DLM state transition: DPL (0x04) -> NSECSD (0x03)
+           Authenticating with NONSECDBG_KEY...
+           Received challenge: 1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D
+           Computed response: 8F7E6D5C4B3A2918F7E6D5C4B3A29180...
+           DLM authentication successful: DPL -> NSECSD
+
+       Factory reset (erases flash):
+           $ radfu init
+           DLM state transition: DPL (0x04) -> SSD (0x02)
+           Initializing device (factory reset)...
+           WARNING: This will erase all flash areas and reset boundaries!
+           Initialize complete: DPL -> SSD
+
+
+   Command Summary
        radfu dlm                      # Show current DLM state
        radfu dlm-transit ssd          # Transition to SSD (from CM only)
        radfu dlm-transit nsecsd       # Transition to NSECSD
        radfu dlm-transit dpl          # Transition to Deployed
        radfu dlm-transit lck_dbg      # Lock debug (IRREVERSIBLE)
        radfu dlm-transit lck_boot     # Lock boot interface (IRREVERSIBLE)
-       radfu init                     # Factory reset to SSD (if supported)
+       radfu dlm-auth ssd file:key    # Regress NSECSD -> SSD (SECDBG_KEY)
+       radfu dlm-auth nsecsd hex:...  # Regress DPL -> NSECSD (NONSECDBG_KEY)
+       radfu dlm-auth rma_req file:k  # Enter RMA (erases flash!)
+       radfu init                     # Factory reset to SSD (erases flash)
 
 WARNINGS
        USE AT YOUR OWN RISK
@@ -356,5 +386,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 118a555            January 2026                         RADFU(1)
+radfu version 707ee71            January 2026                         RADFU(1)
 ```
