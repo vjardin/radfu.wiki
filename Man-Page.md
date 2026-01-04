@@ -83,20 +83,16 @@ DESCRIPTION
        config-read
               Read and display config area contents
 
-       key-set <type> <file>
-              Inject wrapped DLM key (secdbg|nonsecdbg|rma)
+       backup <file>
+              Backup all flash to file (requires .hex or .srec)
 
-       key-verify <type>
-              Verify DLM key (secdbg|nonsecdbg|rma)
-
-       ukey-set <idx> <file>
-              Inject user wrapped key from file at index
-
-       ukey-verify <idx>
-              Verify user key at index
-
-       raw <cmd> [data...]
-              Send raw command (hex bytes) for protocol analysis
+              restore <file> Restore flash from backup (full erase then write)
+              key-set <type> <file>    Inject  wrapped  DLM  key  (secdbg|non-
+              secdbg|rma)  key-verify <type>       Verify DLM key (secdbg|non-
+              secdbg|rma) ukey-set <idx> <file>   Inject user wrapped key from
+              file at index ukey-verify <idx>       Verify user key  at  index
+              raw  <cmd> [data...]     Send raw command (hex bytes) for proto-
+              col analysis
 
 OPTIONS
        -p, --port <dev>
@@ -266,6 +262,42 @@ COMMANDS
               protected from programming/erasure. A  value  of  0  means  pro-
               tected,  1  means unprotected. PBPS (Permanent Block Protection)
               cannot be reversed once set to 0.
+
+
+       backup <file>
+              Backup all readable flash areas to a  single  file.  Reads  code
+              flash,  data  flash,  and config area and saves them to an Intel
+              HEX or Motorola S-record file.
+
+              Only Intel HEX (.hex) and S-record  (.srec,  .s19)  formats  are
+              supported  because  they can represent non-contiguous memory re-
+              gions (code flash at 0x0, data flash at 0x08000000). Binary for-
+              mat is not supported for backup.
+
+              Use -F to explicitly specify the output  format,  or  let  radfu
+              auto-detect from the file extension.
+
+                  radfu backup device_backup.hex        # Intel HEX format
+                  radfu backup device_backup.srec       # S-record format
+                  radfu backup -F srec backup.dat       # Force S-record format
+
+
+       restore <file>
+              Restore  flash  from  a  backup file. Performs a full chip erase
+              (code flash and data flash),  then  writes  all  data  from  the
+              backup file to flash.
+
+              The backup file must be in Intel HEX or Motorola S-record format
+              with  embedded address information. Use -v to verify each region
+              after writing.
+
+              WARNING: This command erases all  code  and  data  flash  before
+              writing.  Make  sure  you  have a valid backup before using this
+              command.
+
+                  radfu restore device_backup.hex       # Restore from Intel HEX
+                  radfu restore -v device_backup.hex    # Restore with verification
+                  radfu restore device_backup.srec      # Restore from S-record
 
 
        raw <cmd> [data...]
@@ -623,6 +655,10 @@ EXAMPLES
        radfu erase -a 0x0 -s 0x10000
        radfu blank-check -a 0x0 -s 0x10000
        radfu crc -a 0x0 -s 0x10000
+       radfu backup device_backup.hex
+       radfu backup device_backup.srec
+       radfu restore device_backup.hex
+       radfu restore -v device_backup.hex
        radfu osis
        radfu config-read
        radfu boundary-set --cfs1 0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0
@@ -645,5 +681,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 20a290a            January 2026                         RADFU(1)
+radfu version 187babe            January 2026                         RADFU(1)
 ```
