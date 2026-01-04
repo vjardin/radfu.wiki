@@ -40,8 +40,8 @@ DESCRIPTION
        read <file>
               Read flash memory to file
 
-       write <file>
-              Write file to flash memory
+       write <file>[:<addr>] ...
+              Write file(s) to flash memory
 
        verify <file>
               Verify flash memory against file
@@ -127,6 +127,9 @@ OPTIONS
        -u, --uart
               Use plain UART mode (P109/P110 pins)
 
+       -q, --quiet
+              Suppress progress bar output
+
        --cfs1 <KB>
               Code flash secure region size without NSC
 
@@ -206,23 +209,31 @@ COMMANDS
               .s19, .s37).
 
 
-       write <file>
-              Write a firmware file to flash memory. The flash area  is  auto-
-              matically erased before writing. Supports binary, Intel HEX, and
-              Motorola  S-record formats.  Use -f to specify the format (auto-
-              detected by default from extension).   Use  -a  to  specify  the
-              start address (if omitted and the file contains address informa-
-              tion,  the embedded address is used). Use -v to verify the writ-
-              ten data matches the file.
+       write <file>[:<addr>] [<file>:<addr>] ...
+              Write one or more firmware files to flash memory. The flash area
+              is automatically erased before writing. Supports  binary,  Intel
+              HEX, and Motorola S-record formats.
+
+              For  single  file  mode, use -a to specify the start address (if
+              omitted and the file contains address information, the  embedded
+              address is used).
+
+              For  multi-file  mode,  append  the address after a colon (e.g.,
+              app.bin:0x10000).  Files without an address use the embedded ad-
+              dress (for HEX/S-record) or 0x0.  Use -f to  specify  the  input
+              format and -v to verify after writing.
+
+                  radfu write boot.bin:0x0 app.bin:0x10000 data.bin:0x08000000
+                  radfu write -v firmware.hex config.bin:0x08000000
 
 
        verify <file>
-              Verify flash memory contents against a firmware  file.  Supports
-              binary,  Intel  HEX,  and  Motorola  S-record formats. Use -f to
-              specify the format (auto-detected by  default  from  extension).
-              Use  -a  to  specify  the start address (if omitted and the file
+              Verify  flash  memory contents against a firmware file. Supports
+              binary, Intel HEX, and Motorola  S-record  formats.  Use  -f  to
+              specify  the  format  (auto-detected by default from extension).
+              Use -a to specify the start address (if  omitted  and  the  file
               contains address information, the embedded address is used). Use
-              -s to specify the size. If size is omitted,  verifies  the  file
+              -s  to  specify  the size. If size is omitted, verifies the file
               size.  Reports the first mismatch if any.
 
 
@@ -231,27 +242,27 @@ COMMANDS
 
 
        blank-check
-              Check  if  a flash memory region is erased (all bytes are 0xFF).
-              Use -a to specify the start address and -s to specify the  size.
+              Check if a flash memory region is erased (all bytes  are  0xFF).
+              Use  -a to specify the start address and -s to specify the size.
               Reports the first non-blank byte if the check fails.
 
 
        config-read
-              Read  and  display the config area contents. Shows a status sum-
-              mary indicating whether the area is factory default  (all  0xFF)
-              or  has  been  configured, then displays parsed block protection
-              settings (BPS, PBPS, FSPR), followed by a hex dump  of  the  raw
-              contents.  Block protection bits indicate which flash blocks are
-              protected from programming/erasure. A  value  of  0  means  pro-
-              tected,  1  means unprotected. PBPS (Permanent Block Protection)
+              Read and display the config area contents. Shows a  status  sum-
+              mary  indicating  whether the area is factory default (all 0xFF)
+              or has been configured, then displays  parsed  block  protection
+              settings  (BPS,  PBPS,  FSPR), followed by a hex dump of the raw
+              contents. Block protection bits indicate which flash blocks  are
+              protected  from  programming/erasure.  A  value  of 0 means pro-
+              tected, 1 means unprotected. PBPS (Permanent  Block  Protection)
               cannot be reversed once set to 0.
 
 ID AUTHENTICATION
-       Some RA devices have ID code protection enabled.  To  access  protected
-       devices,  you must provide the correct 16-byte ID code using the -i op-
+       Some  RA  devices  have ID code protection enabled. To access protected
+       devices, you must provide the correct 16-byte ID code using the -i  op-
        tion.
 
-       The ID code must be specified as 32 hexadecimal  characters  (with  op-
+       The  ID  code  must be specified as 32 hexadecimal characters (with op-
        tional 0x prefix):
 
            radfu info -i 0102030405060708090A0B0C0D0E0F10
@@ -259,7 +270,7 @@ ID AUTHENTICATION
 
    ALeRASE Magic ID
        The special ID code "ALeRASE" (followed by 0xFF padding) triggers a to-
-       tal  area erasure on devices that support it. Use -e (--erase-all) as a
+       tal area erasure on devices that support it. Use -e (--erase-all) as  a
        shortcut:
 
            radfu erase -e
@@ -279,32 +290,32 @@ BAUD RATE
               USB communication is not affected by baud rate settings.
 
 INPUT FORMATS
-       The write and verify commands support multiple firmware  file  formats.
-       Use  -f to explicitly specify the format, or let radfu auto-detect from
+       The  write  and verify commands support multiple firmware file formats.
+       Use -f to explicitly specify the format, or let radfu auto-detect  from
        the file extension.
 
 
    Supported Formats
        binary (bin)
-              Raw binary data. Extensions: .bin, .dat, or any  unknown  exten-
-              sion.   No address information; use -a to specify the target ad-
+              Raw  binary  data. Extensions: .bin, .dat, or any unknown exten-
+              sion.  No address information; use -a to specify the target  ad-
               dress.
 
 
        ihex (Intel HEX)
-              Intel HEX format  with  embedded  address  records.  Extensions:
-              .hex,  .ihex.   Supports  extended segment address (type 02) and
+              Intel  HEX  format  with  embedded  address records. Extensions:
+              .hex, .ihex.  Supports extended segment address  (type  02)  and
               extended linear address (type 04).
 
 
        srec (Motorola S-record)
-              Motorola S-record format with  embedded  addresses.  Extensions:
+              Motorola  S-record  format  with embedded addresses. Extensions:
               .srec,  .s19,  .s28,  .s37,  .mot.   Supports  S1  (16-bit),  S2
               (24-bit), and S3 (32-bit) address records.
 
 
    Address Handling
-       When using Intel HEX or S-record files that  contain  address  informa-
+       When  using  Intel  HEX or S-record files that contain address informa-
        tion:
 
        o   If -a is omitted, the address from the file is used automatically
@@ -323,25 +334,25 @@ INPUT FORMATS
        radfu verify -a 0x08000000 app.s19    # Verify at explicit address
 
 OUTPUT FORMATS
-       The  read command supports multiple output file formats.  Use -F to ex-
+       The read command supports multiple output file formats.  Use -F to  ex-
        plicitly specify the format, or let radfu auto-detect from the file ex-
        tension.
 
 
    Supported Formats
        binary (bin)
-              Raw binary data. Extensions: .bin, .dat, or any  unknown  exten-
+              Raw  binary  data. Extensions: .bin, .dat, or any unknown exten-
               sion.  No address information included; only raw flash data.
 
 
        ihex (Intel HEX)
-              Intel  HEX format with extended linear address records (type 04)
+              Intel HEX format with extended linear address records (type  04)
               for addresses above 64KB. Extensions: .hex, .ihex.
 
 
        srec (Motorola S-record)
               Motorola S-record format with S0 header, S3 data records (32-bit
-              addresses), and S7 end record. Extensions:  .srec,  .s19,  .s28,
+              addresses),  and  S7  end record. Extensions: .srec, .s19, .s28,
               .s37, .mot.
 
 
@@ -351,26 +362,26 @@ OUTPUT FORMATS
        radfu read -a 0x08000000 -s 0x2000 data.bin  # Binary output
 
 AREA SELECTION
-       The  \fB--area\fR  option  selects a memory area by type instead of re-
-       quiring explicit address and size. This simplifies operations  on  data
+       The \fB--area\fR option selects a memory area by type  instead  of  re-
+       quiring  explicit  address and size. This simplifies operations on data
        flash or config areas where addresses differ between MCU variants.
 
 
    Area Types
-       code   User/code  flash  area  (KOA=0x00). The primary firmware storage
+       code   User/code flash area (KOA=0x00). The  primary  firmware  storage
               area.  Typically starts at 0x00000000.
 
        data   Data flash area (KOA=0x10). Non-volatile storage for application
               data.  Typically starts at 0x08000000.
 
-       config Configuration area (KOA=0x20). Contains  block  protection  set-
+       config Configuration  area  (KOA=0x20).  Contains block protection set-
               tings, boot flags, and other device configuration. Read-only for
               most operations.
 
 
    Usage
-       When  \fB--area\fR is specified, the address and size are automatically
-       determined from the device's area information response. You  can  still
+       When \fB--area\fR is specified, the address and size are  automatically
+       determined  from  the device's area information response. You can still
        use \fB-a\fR and \fB-s\fR to override the defaults.
 
 
@@ -382,12 +393,12 @@ AREA SELECTION
        radfu write --area data eeprom.bin        # Write to data flash
 
 USB VS UART
-       RA  microcontrollers  support  two communication interfaces for the ROM
+       RA microcontrollers support two communication interfaces  for  the  ROM
        bootloader:
 
 
    USB Mode (Default)
-       Connect directly to the MCU's USB peripheral (e.g., J11  on  EK-RA4M2).
+       Connect  directly  to the MCU's USB peripheral (e.g., J11 on EK-RA4M2).
        The device appears as a Renesas USB device (VID 045B:PID 0261).
 
 
@@ -401,7 +412,7 @@ USB VS UART
 
 
    UART Mode (-u option)
-       Connect  via  external  USB-UART adapter (FTDI, CH340, CP2102, etc.) to
+       Connect via external USB-UART adapter (FTDI, CH340,  CP2102,  etc.)  to
        the MCU's SCI pins (P109/P110 on RA4M2).
 
 
@@ -417,13 +428,13 @@ USB VS UART
 
 
    When to Use Each Mode
-       l l.  Use USB when:  Use UART when:  _  MCU  has  USB  peripheral   MCU
-       lacks  USB  peripheral  Dev board has USB connector   Custom board with
+       l  l.   Use  USB  when:  Use  UART when: _ MCU has USB peripheral   MCU
+       lacks USB peripheral Dev board has USB  connector   Custom  board  with
        SCI only Maximum speed needed     USB not available
 
 DLM STATES
-       Device Lifecycle Management (DLM) controls the security  state  of  the
-       MCU.   Use  radfu  dlm to query and radfu dlm-transit <state> to change
+       Device  Lifecycle  Management  (DLM) controls the security state of the
+       MCU.  Use radfu dlm to query and radfu dlm-transit  <state>  to  change
        states.
 
 
@@ -434,7 +445,7 @@ DLM STATES
 
 
        nsecsd - Non-Secure Software Development
-              TrustZone development state. Secure and non-secure regions  con-
+              TrustZone  development state. Secure and non-secure regions con-
               figured.  Debug access available.
 
 
@@ -449,7 +460,7 @@ DLM STATES
 
 
        lck_boot - Locked Boot
-              Boot  interface  permanently  disabled.  Device cannot be repro-
+              Boot interface permanently disabled.  Device  cannot  be  repro-
               grammed via bootloader. WARNING: This is irreversible and bricks
               the device for bootloader access.
 
@@ -460,8 +471,8 @@ DLM STATES
             +---> dpl ---------+
 
        State transitions are one-way. Once a device moves to a more restricted
-       state, it cannot return to a less restricted state.  The  init  command
-       can  reset  a device to SSD state only if the device supports it and is
+       state,  it  cannot  return to a less restricted state. The init command
+       can reset a device to SSD state only if the device supports it  and  is
        not in a locked state.
 
 
@@ -499,6 +510,15 @@ DLM STATES
        radfu dlm-auth rma_req file:k  # Enter RMA (erases flash!)
        radfu init                     # Factory reset to SSD (erases flash)
 
+PROGRESS DISPLAY
+       During  read, write, verify, and blank-check operations, radfu displays
+       a progress bar with transfer speed and estimated time remaining:
+
+       Writing: [###############...............] 50% (32768/65536) 125.3 KB/s ETA 2s
+
+       The \fB-q\fR (\fB--quiet\fR) option suppresses progress output. This is
+       useful for scripting or when running operations in the background.
+
 WARNINGS
        USE AT YOUR OWN RISK
 
@@ -531,6 +551,7 @@ EXAMPLES
        radfu config-read
        radfu boundary-set --cfs1 0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0
        radfu -u -p /dev/ttyUSB0 info    # UART via USB-UART adapter
+       radfu write -q firmware.bin      # Write without progress bar
 
 COPYRIGHT
        Copyright (C) Vincent Jardin <vjardin@free.fr>  Free  Mobile  2025  Li-
@@ -545,5 +566,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version be1a0a9            January 2026                         RADFU(1)
+radfu version 3b5e25f            January 2026                         RADFU(1)
 ```
