@@ -121,6 +121,9 @@ OPTIONS
 
        -F, --output-format <fmt> Output file format (auto/bin/ihex/srec)
 
+       --area <type>
+              Select memory area (code/data/config or KOA value)
+
        -u, --uart
               Use plain UART mode (P109/P110 pins)
 
@@ -236,10 +239,12 @@ COMMANDS
        config-read
               Read  and  display the config area contents. Shows a status sum-
               mary indicating whether the area is factory default  (all  0xFF)
-              or  has  been configured, followed by a hex dump of the raw con-
-              tents. The config area contains device settings  such  as  block
-              protection  (BPS/PBPS),  flash  security  protection (FSPR), and
-              boot flags.
+              or  has  been  configured, then displays parsed block protection
+              settings (BPS, PBPS, FSPR), followed by a hex dump  of  the  raw
+              contents.  Block protection bits indicate which flash blocks are
+              protected from programming/erasure. A  value  of  0  means  pro-
+              tected,  1  means unprotected. PBPS (Permanent Block Protection)
+              cannot be reversed once set to 0.
 
 ID AUTHENTICATION
        Some RA devices have ID code protection enabled.  To  access  protected
@@ -344,6 +349,37 @@ OUTPUT FORMATS
        radfu read -a 0x0 -s 0x10000 firmware.hex    # Auto-detect Intel HEX output
        radfu read -a 0x0 -s 0x10000 -F srec out.dat # Force S-record format
        radfu read -a 0x08000000 -s 0x2000 data.bin  # Binary output
+
+AREA SELECTION
+       The  \fB--area\fR  option  selects a memory area by type instead of re-
+       quiring explicit address and size. This simplifies operations  on  data
+       flash or config areas where addresses differ between MCU variants.
+
+
+   Area Types
+       code   User/code  flash  area  (KOA=0x00). The primary firmware storage
+              area.  Typically starts at 0x00000000.
+
+       data   Data flash area (KOA=0x10). Non-volatile storage for application
+              data.  Typically starts at 0x08000000.
+
+       config Configuration area (KOA=0x20). Contains  block  protection  set-
+              tings, boot flags, and other device configuration. Read-only for
+              most operations.
+
+
+   Usage
+       When  \fB--area\fR is specified, the address and size are automatically
+       determined from the device's area information response. You  can  still
+       use \fB-a\fR and \fB-s\fR to override the defaults.
+
+
+   Examples
+       radfu read --area data data.bin           # Read entire data flash
+       radfu erase --area data                   # Erase data flash
+       radfu blank-check --area data             # Check data flash is erased
+       radfu crc --area config                   # CRC of config area
+       radfu write --area data eeprom.bin        # Write to data flash
 
 USB VS UART
        RA  microcontrollers  support  two communication interfaces for the ROM
@@ -509,5 +545,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 417b66b            January 2026                         RADFU(1)
+radfu version be1a0a9            January 2026                         RADFU(1)
 ```
