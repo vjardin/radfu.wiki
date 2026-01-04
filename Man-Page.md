@@ -43,7 +43,13 @@ DESCRIPTION
        write <file>
               Write file to flash memory
 
+       verify <file>
+              Verify flash memory against file
+
        erase  Erase flash sectors
+
+       blank-check
+              Check if flash region is erased (all 0xFF)
 
        crc    Calculate CRC-32 of flash region
 
@@ -106,6 +112,9 @@ OPTIONS
 
        -v, --verify
               Verify after write
+
+       -f, --input-format <fmt>
+              Input file format (auto/bin/ihex/srec)
 
        -u, --uart
               Use plain UART mode (P109/P110 pins)
@@ -187,13 +196,30 @@ COMMANDS
 
 
        write <file>
-              Write a binary file to flash memory. The flash area is automati-
-              cally erased before writing. Use -a to  specify  the  start  ad-
-              dress. Use -v to verify the written data matches the file.
+              Write a firmware file to flash memory. The flash area  is  auto-
+              matically erased before writing. Supports binary, Intel HEX, and
+              Motorola  S-record formats.  Use -f to specify the format (auto-
+              detected by default from extension).   Use  -a  to  specify  the
+              start address (if omitted and the file contains address informa-
+              tion,  the embedded address is used). Use -v to verify the writ-
+              ten data matches the file.
+
+
+       verify <file>
+              Verify flash memory contents against a binary file. Compares the
+              flash region with the file and reports  the  first  mismatch  if
+              any. Use -a to specify the start address and -s for the size. If
+              size is omitted, verifies the file size.
 
 
        erase  Erase flash memory sectors. Use -a and -s to specify the address
               range. Use -e (--erase-all) to perform a total area erasure.
+
+
+       blank-check
+              Check  if  a flash memory region is erased (all bytes are 0xFF).
+              Use -a to specify the start address and -s to specify the  size.
+              Reports the first non-blank byte if the check fails.
 
 ID AUTHENTICATION
        Some  RA  devices  have ID code protection enabled. To access protected
@@ -227,13 +253,55 @@ BAUD RATE
 
               USB communication is not affected by baud rate settings.
 
+INPUT FORMATS
+       The  write  command  supports multiple firmware file formats. Use -f to
+       explicitly specify the format, or let radfu auto-detect from  the  file
+       extension.
+
+
+   Supported Formats
+       binary (bin)
+              Raw  binary  data. Extensions: .bin, .dat, or any unknown exten-
+              sion.  No address information; use -a to specify the target  ad-
+              dress.
+
+
+       ihex (Intel HEX)
+              Intel  HEX  format  with  embedded  address records. Extensions:
+              .hex, .ihex.  Supports extended segment address  (type  02)  and
+              extended linear address (type 04).
+
+
+       srec (Motorola S-record)
+              Motorola  S-record  format  with embedded addresses. Extensions:
+              .srec,  .s19,  .s28,  .s37,  .mot.   Supports  S1  (16-bit),  S2
+              (24-bit), and S3 (32-bit) address records.
+
+
+   Address Handling
+       When  using  Intel  HEX or S-record files that contain address informa-
+       tion:
+
+       o   If -a is omitted, the address from the file is used automatically
+
+       o   If -a is specified, it overrides the embedded address
+
+       o   Binary files always require -a (defaults to 0x0)
+
+
+   Examples
+       radfu write firmware.hex              # Auto-detect Intel HEX, use embedded address
+       radfu write -f srec app.bin           # Force S-record parsing on .bin file
+       radfu write -a 0x10000 app.s19        # Override embedded address
+       radfu write -f bin -a 0x0 data.dat    # Force binary, explicit address
+
 USB VS UART
-       RA  microcontrollers  support  two communication interfaces for the ROM
+       RA microcontrollers support two communication interfaces  for  the  ROM
        bootloader:
 
 
    USB Mode (Default)
-       Connect directly to the MCU's USB peripheral (e.g., J11  on  EK-RA4M2).
+       Connect  directly  to the MCU's USB peripheral (e.g., J11 on EK-RA4M2).
        The device appears as a Renesas USB device (VID 045B:PID 0261).
 
 
@@ -247,7 +315,7 @@ USB VS UART
 
 
    UART Mode (-u option)
-       Connect  via  external  USB-UART adapter (FTDI, CH340, CP2102, etc.) to
+       Connect via external USB-UART adapter (FTDI, CH340,  CP2102,  etc.)  to
        the MCU's SCI pins (P109/P110 on RA4M2).
 
 
@@ -263,13 +331,13 @@ USB VS UART
 
 
    When to Use Each Mode
-       l l.  Use USB when:  Use UART when:  _  MCU  has  USB  peripheral   MCU
-       lacks  USB  peripheral  Dev board has USB connector   Custom board with
+       l  l.   Use  USB  when:  Use  UART when: _ MCU has USB peripheral   MCU
+       lacks USB peripheral Dev board has USB  connector   Custom  board  with
        SCI only Maximum speed needed     USB not available
 
 DLM STATES
-       Device Lifecycle Management (DLM) controls the security  state  of  the
-       MCU.   Use  radfu  dlm to query and radfu dlm-transit <state> to change
+       Device  Lifecycle  Management  (DLM) controls the security state of the
+       MCU.  Use radfu dlm to query and radfu dlm-transit  <state>  to  change
        states.
 
 
@@ -280,7 +348,7 @@ DLM STATES
 
 
        nsecsd - Non-Secure Software Development
-              TrustZone development state. Secure and non-secure regions  con-
+              TrustZone  development state. Secure and non-secure regions con-
               figured.  Debug access available.
 
 
@@ -295,7 +363,7 @@ DLM STATES
 
 
        lck_boot - Locked Boot
-              Boot  interface  permanently  disabled.  Device cannot be repro-
+              Boot interface permanently disabled.  Device  cannot  be  repro-
               grammed via bootloader. WARNING: This is irreversible and bricks
               the device for bootloader access.
 
@@ -306,8 +374,8 @@ DLM STATES
             +---> dpl ---------+
 
        State transitions are one-way. Once a device moves to a more restricted
-       state, it cannot return to a less restricted state.  The  init  command
-       can  reset  a device to SSD state only if the device supports it and is
+       state,  it  cannot  return to a less restricted state. The init command
+       can reset a device to SSD state only if the device supports it  and  is
        not in a locked state.
 
 
@@ -350,11 +418,11 @@ WARNINGS
 
        This software is provided "as is" without warranty of any kind. The au-
        thors and contributors are not responsible for any damage to your hard-
-       ware, bricked devices, or data loss resulting  from  the  use  of  this
+       ware,  bricked  devices,  or  data  loss resulting from the use of this
        tool.
 
 
-       o   Always  verify you have a backup of important firmware before eras-
+       o   Always verify you have a backup of important firmware before  eras-
            ing
 
        o   Double-check addresses and sizes before write or erase operations
@@ -367,14 +435,16 @@ EXAMPLES
        radfu info
        radfu read -a 0x0 -s 0x10000 firmware.bin
        radfu write -b 1000000 -a 0x0 -v firmware.bin
+       radfu verify -a 0x0 firmware.bin
        radfu erase -a 0x0 -s 0x10000
+       radfu blank-check -a 0x0 -s 0x10000
        radfu crc -a 0x0 -s 0x10000
        radfu osis
        radfu boundary-set --cfs1 0 --cfs2 0 --dfs 0 --srs1 0 --srs2 0
        radfu -u -p /dev/ttyUSB0 info    # UART via USB-UART adapter
 
 COPYRIGHT
-       Copyright (C) Vincent Jardin <vjardin@free.fr>  Free  Mobile  2025  Li-
+       Copyright  (C)  Vincent  Jardin  <vjardin@free.fr> Free Mobile 2025 Li-
        cense: AGPL-3.0-or-later
 
 SEE ALSO
@@ -386,5 +456,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 9ec422e            January 2026                         RADFU(1)
+radfu version bd1c9bc            January 2026                         RADFU(1)
 ```
