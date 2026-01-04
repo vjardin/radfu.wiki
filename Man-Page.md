@@ -116,6 +116,8 @@ OPTIONS
        -f, --input-format <fmt>
               Input file format (auto/bin/ihex/srec)
 
+       -F, --output-format <fmt> Output file format (auto/bin/ihex/srec)
+
        -u, --uart
               Use plain UART mode (P109/P110 pins)
 
@@ -190,9 +192,12 @@ COMMANDS
 
 
        read <file>
-              Read flash memory contents to a binary file. Use -a  to  specify
-              the  start address and -s for the size to read. If size is omit-
-              ted, reads the entire flash area.
+              Read flash memory contents to a file.  Use  -a  to  specify  the
+              start  address  and -s for the size to read. If size is omitted,
+              reads the entire flash area. Use -F to specify the output format
+              (auto-detected by default from  extension).  Supported  formats:
+              binary  (.bin),  Intel HEX (.hex), and Motorola S-record (.srec,
+              .s19, .s37).
 
 
        write <file>
@@ -299,6 +304,34 @@ INPUT FORMATS
        radfu write -f bin -a 0x0 data.dat    # Force binary, explicit address
        radfu verify firmware.hex             # Verify flash against Intel HEX file
        radfu verify -a 0x08000000 app.s19    # Verify at explicit address
+
+OUTPUT FORMATS
+       The read command supports multiple output file formats.  Use -F to  ex-
+       plicitly specify the format, or let radfu auto-detect from the file ex-
+       tension.
+
+
+   Supported Formats
+       binary (bin)
+              Raw  binary  data. Extensions: .bin, .dat, or any unknown exten-
+              sion.  No address information included; only raw flash data.
+
+
+       ihex (Intel HEX)
+              Intel HEX format with extended linear address records (type  04)
+              for addresses above 64KB. Extensions: .hex, .ihex.
+
+
+       srec (Motorola S-record)
+              Motorola S-record format with S0 header, S3 data records (32-bit
+              addresses),  and  S7  end record. Extensions: .srec, .s19, .s28,
+              .s37, .mot.
+
+
+   Examples
+       radfu read -a 0x0 -s 0x10000 firmware.hex    # Auto-detect Intel HEX output
+       radfu read -a 0x0 -s 0x10000 -F srec out.dat # Force S-record format
+       radfu read -a 0x08000000 -s 0x2000 data.bin  # Binary output
 
 USB VS UART
        RA microcontrollers support two communication interfaces  for  the  ROM
@@ -439,6 +472,8 @@ WARNINGS
 EXAMPLES
        radfu info
        radfu read -a 0x0 -s 0x10000 firmware.bin
+       radfu read -a 0x0 -s 0x10000 firmware.hex        # Intel HEX output
+       radfu read -a 0x0 -s 0x10000 -F srec firmware.s19  # S-record output
        radfu write -b 1000000 -a 0x0 -v firmware.bin
        radfu verify -a 0x0 firmware.bin
        radfu erase -a 0x0 -s 0x10000
@@ -461,5 +496,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version c39e11f            January 2026                         RADFU(1)
+radfu version 55dd218            January 2026                         RADFU(1)
 ```
