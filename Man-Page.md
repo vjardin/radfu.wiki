@@ -206,10 +206,13 @@ COMMANDS
 
 
        verify <file>
-              Verify flash memory contents against a binary file. Compares the
-              flash region with the file and reports  the  first  mismatch  if
-              any. Use -a to specify the start address and -s for the size. If
-              size is omitted, verifies the file size.
+              Verify flash memory contents against a firmware  file.  Supports
+              binary,  Intel  HEX,  and  Motorola  S-record formats. Use -f to
+              specify the format (auto-detected by  default  from  extension).
+              Use  -a  to  specify  the start address (if omitted and the file
+              contains address information, the embedded address is used). Use
+              -s to specify the size. If size is omitted,  verifies  the  file
+              size.  Reports the first mismatch if any.
 
 
        erase  Erase flash memory sectors. Use -a and -s to specify the address
@@ -254,9 +257,9 @@ BAUD RATE
               USB communication is not affected by baud rate settings.
 
 INPUT FORMATS
-       The  write  command  supports multiple firmware file formats. Use -f to
-       explicitly specify the format, or let radfu auto-detect from  the  file
-       extension.
+       The  write  and verify commands support multiple firmware file formats.
+       Use -f to explicitly specify the format, or let radfu auto-detect  from
+       the file extension.
 
 
    Supported Formats
@@ -294,6 +297,8 @@ INPUT FORMATS
        radfu write -f srec app.bin           # Force S-record parsing on .bin file
        radfu write -a 0x10000 app.s19        # Override embedded address
        radfu write -f bin -a 0x0 data.dat    # Force binary, explicit address
+       radfu verify firmware.hex             # Verify flash against Intel HEX file
+       radfu verify -a 0x08000000 app.s19    # Verify at explicit address
 
 USB VS UART
        RA microcontrollers support two communication interfaces  for  the  ROM
@@ -456,5 +461,5 @@ SEE ALSO
               R01AN5372 - Renesas RA Family System Specifications for Standard
               Boot Firmware
 
-radfu version 21cf2e8            January 2026                         RADFU(1)
+radfu version c39e11f            January 2026                         RADFU(1)
 ```
